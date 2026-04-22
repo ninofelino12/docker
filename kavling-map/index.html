@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Kavling Perumahan - Bogor</title>
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Leaflet Draw CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css" />
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        #map {
+            height: 100vh;
+            width: 100%;
+        }
+        
+        .layer-control {
+            position: absolute;
+            top: 10px;
+            right: 50px;
+            z-index: 1000;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        
+        .layer-control h3 {
+            margin-bottom: 10px;
+            color: #333;
+            font-size: 16px;
+        }
+        
+        .layer-control label {
+            display: block;
+            margin: 8px 0;
+            cursor: pointer;
+        }
+        
+        .layer-control input[type="checkbox"] {
+            margin-right: 8px;
+        }
+        
+        .info-panel {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            z-index: 1000;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            max-width: 300px;
+        }
+        
+        .info-panel h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+        
+        .toolbar {
+            position: absolute;
+            top: 10px;
+            left: 50px;
+            z-index: 1000;
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        
+        .toolbar button {
+            display: block;
+            width: 100%;
+            padding: 8px 15px;
+            margin: 5px 0;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .toolbar button:hover {
+            background: #45a049;
+        }
+        
+        .toolbar button.delete {
+            background: #f44336;
+        }
+        
+        .toolbar button.delete:hover {
+            background: #da190b;
+        }
+        
+        .toolbar button.rotate {
+            background: #2196F3;
+        }
+        
+        .toolbar button.rotate:hover {
+            background: #1976D2;
+        }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+    
+    <div class="layer-control">
+        <h3>Layer Control</h3>
+        <label>
+            <input type="checkbox" id="layer1" checked> 
+            Layer 1: Peta Lokasi Bogor
+        </label>
+        <label>
+            <input type="checkbox" id="layer2" checked> 
+            Layer 2: Batas Tanah
+        </label>
+        <label>
+            <input type="checkbox" id="layer3" checked> 
+            Layer 3: Kavling
+        </label>
+    </div>
+    
+    <div class="toolbar">
+        <button onclick="enableDraw()">Tambah Kavling</button>
+        <button onclick="enableEdit()">Edit Kavling</button>
+        <button onclick="enableRotate()" class="rotate">Rotate Kavling</button>
+        <button onclick="deleteSelected()" class="delete">Hapus Kavling</button>
+        <button onclick="clearAll()">Hapus Semua Kavling</button>
+        <hr style="margin: 10px 0; border: 1px solid #ddd;">
+        <button onclick="enableDrawTanah()" style="background: #0066cc;">Tambah Batas Tanah</button>
+        <button onclick="enableEditTanah()" style="background: #0066cc;">Edit Batas Tanah</button>
+        <button onclick="deleteTanahSelected()" class="delete" style="background: #f44336;">Hapus Batas Tanah</button>
+    </div>
+    
+    <div class="info-panel">
+        <h3>Informasi</h3>
+        <p id="info-text">Pilih kavling untuk melihat detail</p>
+        <p><strong>Total Kavling:</strong> <span id="total-kavling">0</span></p>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Leaflet Draw JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+    
+    <script src="app.js"></script>
+</body>
+</html>
