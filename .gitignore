@@ -1,10 +1,1 @@
-# Dependencies
-node_modules/
-
-# Editors
-.vscode/
-
-# Environment
-.env
-.env.local
-*.env.*
+Nothing should be ignored since the changes only include source/config files (.md, .js, .html) without any build artifacts, dependencies, or temp files.

@@ -1,83 +1,114 @@
-# Aplikasi Map Tiga Layer untuk Kavling Perumahan
+# Aplikasi Kavling Perumahan - Bogor
 
-Aplikasi web interaktif untuk membuat dan mengelola kavling perumahan di Bogor dengan tiga layer.
+Aplikasi web berbasis peta untuk membuat dan mengelola kavling perumahan di Bogor dengan 3 layer.
 
 ## Fitur Utama
 
 ### Layer 1: Peta Lokasi Bogor
-- Peta dasar OpenStreetMap yang menampilkan area Bogor
-- Dapat di-zoom dan di-pan
-- Koordinat center: -6.5944, 106.7892
+- Peta dasar OpenStreetMap yang menampilkan wilayah Bogor
+- Dapat di-zoom dan di-pan untuk navigasi
 
-### Layer 2: Poligon Batas Tanah
-- Menggambar poligon batas tanah yang tersedia
+### Layer 2: Batas Tanah
+- Poligon batas tanah yang dapat dibuat, diedit, dan dihapus
+- **Batas tanah bisa diubah ukurannya** dengan mode edit
 - Menampilkan luas area dalam Hektar
-- Dapat diedit dan dihapus
-- Warna: Biru (#0066cc)
+- Warna biru untuk identifikasi
 
 ### Layer 3: Kavling
-- Membuat kavling baru (polygon/rectangle)
-- **Drag**: Memindahkan kavling ke posisi lain
-- **Edit Curve**: Mengubah bentuk dengan drag titik-titik sudut
-- **Rotate**: Memutar kavling dengan sudut tertentu
+- Poligon kavling yang dapat dibuat dalam berbagai bentuk
+- **Drag/Move**: Kavling dapat dipindahkan dengan drag
+- **Rotate**: Kavling dapat diputar dengan sudut tertentu
+- **Edit Curve**: Bentuk kavling dapat diubah dengan mengedit titik-titiknya
+- **Constraint**: Kavling **tidak dapat dipindahkan keluar dari batas tanah**
 - Menampilkan luas kavling dalam m²
-- Warna: Orange (#ff7800)
+- Warna oranye untuk identifikasi
 
 ## Cara Menggunakan
 
-### Membuka Aplikasi
-1. Buka file `index.html` di browser
-2. Atau gunakan live server (disarankan)
+### Menambah Batas Tanah
+1. Klik tombol "Tambah Batas Tanah" (biru)
+2. Klik pada peta untuk membuat poligon batas tanah
+3. Klik titik pertama lagi untuk menutup poligon
 
-### Kontrol Layer
-- Gunakan checkbox di panel kanan atas untuk show/hide setiap layer
+### Mengedit Batas Tanah
+1. Pilih batas tanah dengan mengkliknya
+2. Klik tombol "Edit Batas Tanah"
+3. Drag titik-titik untuk mengubah ukuran/bentuk
+4. Klik Save setelah selesai
+
+### Menambah Kavling
+1. Pastikan sudah ada batas tanah
+2. Klik tombol "Tambah Kavling"
+3. Gambar poligon kavling **di dalam area batas tanah**
+4. Kavling akan otomatis ditolak jika berada di luar batas
+
+### Memindahkan Kavling
+1. Pilih kavling dengan mengkliknya
+2. Drag kavling ke posisi baru
+3. Kavling akan kembali ke posisi semula jika mencoba keluar dari batas tanah
+
+### Merotate Kavling
+1. Pilih kavling dengan mengkliknya
+2. Klik tombol "Rotate Kavling"
+3. Masukkan sudut rotasi dalam derajat
+4. Kavling akan berputar sesuai sudut yang dimasukkan
+
+### Mengedit Bentuk Kavling
+1. Pilih kavling
+2. Klik tombol "Edit Kavling"
+3. Drag titik-titik untuk mengubah bentuk
+4. Klik Save setelah selesai
+
+## Teknologi
+
+- **Leaflet.js**: Library peta interaktif
+- **Leaflet.Draw**: Plugin untuk menggambar dan mengedit poligon
+- **HTML5/CSS3**: Tampilan antarmuka
+- **JavaScript**: Logika aplikasi
+
+## Struktur File
+
+```
+kavling-map/
+├── index.html    # Halaman utama
+├── app.js        # Logika aplikasi
+└── README.md     # Dokumentasi
+```
+
+## Cara Menjalankan
+
+1. Buka file `index.html` di browser modern (Chrome, Firefox, Edge)
+2. Atau gunakan live server extension di VS Code
+3. Atau host di web server lokal
+
+## Kontrol Layer
+
+Gunakan checkbox di pojok kanan atas untuk menampilkan/menyembunyikan layer:
 - Layer 1: Peta Lokasi Bogor
 - Layer 2: Batas Tanah
 - Layer 3: Kavling
 
-### Toolbar (Kiri Atas)
-1. **Tambah Kavling**: Aktifkan mode menggambar kavling baru
-2. **Edit Kavling**: Mode edit untuk drag dan reshape kavling
-3. **Rotate Kavling**: Putar kavling yang dipilih berdasarkan sudut
-4. **Hapus Kavling**: Hapus kavling yang sedang dipilih
-5. **Hapus Semua**: Hapus semua kavling
+## Toolbar
 
-### Interaksi dengan Kavling
-- **Klik** pada kavling untuk memilih (akan highlight hijau)
-- **Drag** kavling untuk memindahkan posisi
-- **Edit** titik sudut untuk mengubah bentuk/curve
-- **Rotate** untuk memutar kavling
+### Kavling (Hijau)
+- Tambah Kavling
+- Edit Kavling
+- Rotate Kavling (Biru)
+- Hapus Kavling (Merah)
+- Hapus Semua Kavling
 
-## Informasi Panel
-Panel di kiri bawah menampilkan:
-- Detail kavling yang dipilih (luas, koordinat center, jumlah titik)
-- Total jumlah kavling
+### Batas Tanah (Biru)
+- Tambah Batas Tanah
+- Edit Batas Tanah
+- Hapus Batas Tanah (Merah)
 
-## Teknologi
-- **Leaflet.js**: Library peta interaktif
-- **Leaflet.Draw**: Plugin untuk menggambar dan edit poligon
-- **HTML5/CSS3**: Interface pengguna
-- **JavaScript**: Logika aplikasi
+## Catatan Penting
 
-## Struktur File
-```
-kavling-map/
-├── index.html    # File HTML utama
-├── app.js        # JavaScript aplikasi
-└── README.md     # Dokumentasi
-```
+- Kavling harus selalu berada dalam batas tanah
+- Jika kavling mencoba dipindahkan keluar batas, akan dikembalikan ke posisi semula
+- Edit batas tanah akan mempengaruhi area valid untuk kavling
+- Luas kavling dihitung secara geodesik untuk akurasi
 
-## Contoh Data Awal
-Aplikasi sudah dilengkapi dengan:
-- 1 area batas tanah contoh
-- 3 kavling contoh yang dapat langsung diinteraksikan
+## Lisensi
 
-## Browser Support
-- Chrome (recommended)
-- Firefox
-- Safari
-- Edge
-
-## Catatan
-- Pastikan koneksi internet aktif untuk memuat library Leaflet dari CDN
-- Untuk produksi, disarankan download library dan host secara lokal
+Free to use untuk keperluan pengembangan dan komersial.

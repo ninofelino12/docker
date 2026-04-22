@@ -19,7 +19,9 @@ kavlingLayer.addTo(map);
 // Variabel global
 let drawnItems = new L.FeatureGroup();
 let selectedKavling = null;
+let selectedTanah = null;
 let rotateMode = false;
+let editTanahMode = false;
 
 // Inisialisasi Leaflet.draw
 map.addLayer(drawnItems);
@@ -47,12 +49,67 @@ const drawControl = new L.Control.Draw({
 
 map.addControl(drawControl);
 
+// Fungsi untuk mengecek apakah poligon berada dalam batas tanah
+function isWithinBounds(polygon, boundsPolygon) {
+    if (!boundsPolygon) return true;
+    
+    const polyPoints = polygon.getLatLngs()[0];
+    const boundsPoints = boundsPolygon.getLatLngs()[0];
+    
+    // Buat polygon dari turf.js untuk pengecekan yang lebih akurat
+    for (let point of polyPoints) {
+        if (!isPointInPolygon(point, boundsPoints)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Fungsi untuk mengecek apakah titik ada dalam poligon
+function isPointInPolygon(point, polygon) {
+    let x = point.lng, y = point.lat;
+    let inside = false;
+    
+    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+        let xi = polygon[i].lng, yi = polygon[i].lat;
+        let xj = polygon[j].lng, yj = polygon[j].lat;
+        
+        let intersect = ((yi > y) !== (yj > y)) &&
+            (x < (xj - xi) * (y - yi) / (yj - yi) + xi);
+        
+        if (intersect) inside = !inside;
+    }
+    
+    return inside;
+}
+
+// Fungsi untuk constrain dragging agar tetap dalam batas
+function constrainToBounds(layer) {
+    const boundsPolys = tanahLayer.getLayers();
+    if (boundsPolys.length === 0) return true;
+    
+    // Cek terhadap semua batas tanah
+    for (let boundsPoly of boundsPolys) {
+        if (isWithinBounds(layer, boundsPoly)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // Event saat membuat kavling baru
 map.on(L.Draw.Event.CREATED, function (e) {
     const layer = e.layer;
     const type = e.layerType;
     
     if (type === 'polygon' || type === 'rectangle') {
+        // Cek apakah dalam batas tanah
+        if (!constrainToBounds(layer)) {
+            alert('Kavling harus berada dalam batas tanah!');
+            map.removeLayer(layer);
+            return;
+        }
+        
         // Tambahkan ke layer kavling
         kavlingLayer.addLayer(layer);
         
@@ -79,10 +136,58 @@ map.on(L.Draw.Event.CREATED, function (e) {
             L.DomEvent.stopPropagation(e);
         });
         
+        // Event dragstart untuk validasi
+        layer.on('drag', function(e) {
+            const tempLayer = e.target;
+            if (!constrainToBounds(tempLayer)) {
+                tempLayer.setLatLngs(e.target._tempLatLngs || e.target.getLatLngs());
+            } else {
+                tempLayer._tempLatLngs = tempLayer.getLatLngs();
+            }
+        });
+        
+        // Event dragend untuk validasi akhir
+        layer.on('dragend', function(e) {
+            const movedLayer = e.target;
+            if (!constrainToBounds(movedLayer)) {
+                alert('Kavling tidak dapat dipindahkan keluar dari batas tanah!');
+                // Kembalikan ke posisi sebelumnya jika ada
+                if (movedLayer._previousLatLngs) {
+                    movedLayer.setLatLngs(movedLayer._previousLatLngs);
+                }
+            } else {
+                movedLayer._previousLatLngs = movedLayer.getLatLngs();
+            }
+        });
+        
+        // Simpan posisi awal untuk rollback
+        layer._previousLatLngs = layer.getLatLngs();
+        
         // Enable dragging
         layer.dragging.enabled = true;
         
         updateInfo();
+    }
+    
+    // Event untuk batas tanah
+    if (type === 'polygon' && editTanahMode) {
+        const layer = e.layer;
+        tanahLayer.addLayer(layer);
+        
+        layer.setStyle({
+            color: '#0066cc',
+            weight: 4,
+            opacity: 1,
+            fillOpacity: 0.2,
+            fillColor: '#0066cc'
+        });
+        
+        layer.on('click', function(e) {
+            selectTanah(layer);
+            L.DomEvent.stopPropagation(e);
+        });
+        
+        editTanahMode = false;
     }
 });
 
@@ -97,7 +202,17 @@ function selectKavling(layer) {
         });
     }
     
+    // Reset style tanah sebelumnya
+    if (selectedTanah) {
+        selectedTanah.setStyle({
+            color: '#0066cc',
+            weight: 4,
+            fillOpacity: 0.2
+        });
+    }
+    
     selectedKavling = layer;
+    selectedTanah = null;
     
     // Highlight kavling yang dipilih
     layer.setStyle({
@@ -116,6 +231,50 @@ function selectKavling(layer) {
         Luas: ${(area / 100).toFixed(2)} m²<br>
         Center: ${center.lat.toFixed(6)}, ${center.lng.toFixed(6)}<br>
         Titik: ${latlngs.length}
+    `;
+}
+
+// Fungsi untuk memilih batas tanah
+function selectTanah(layer) {
+    // Reset style kavling sebelumnya
+    if (selectedKavling) {
+        selectedKavling.setStyle({
+            color: '#ff7800',
+            weight: 3,
+            fillOpacity: 0.4
+        });
+    }
+    
+    // Reset style tanah sebelumnya
+    if (selectedTanah) {
+        selectedTanah.setStyle({
+            color: '#0066cc',
+            weight: 4,
+            fillOpacity: 0.2
+        });
+    }
+    
+    selectedTanah = layer;
+    selectedKavling = null;
+    
+    // Highlight tanah yang dipilih
+    layer.setStyle({
+        color: '#00ff00',
+        weight: 6,
+        fillOpacity: 0.3
+    });
+    
+    // Update info panel
+    const latlngs = layer.getLatLngs()[0];
+    const area = L.GeometryUtil.geodesicArea(latlngs);
+    const center = layer.getBounds().getCenter();
+    
+    document.getElementById('info-text').innerHTML = `
+        <strong>Batas Tanah Terpilih</strong><br>
+        Luas: ${(area / 10000).toFixed(4)} Ha<br>
+        Center: ${center.lat.toFixed(6)}, ${center.lng.toFixed(6)}<br>
+        Titik: ${latlngs.length}<br>
+        <small>Klik "Edit Batas Tanah" untuk mengubah ukuran</small>
     `;
 }
 
@@ -180,6 +339,11 @@ function enableDraw() {
 
 // Enable mode edit kavling (drag dan reshape)
 function enableEdit() {
+    if (kavlingLayer.getLayers().length === 0) {
+        alert('Tidak ada kavling untuk diedit!');
+        return;
+    }
+    
     const editControl = new L.Control.Draw({
         edit: {
             featureGroup: kavlingLayer,
@@ -199,7 +363,70 @@ function enableEdit() {
         }
     }, 100);
     
-    alert('Mode Edit Aktif:\n- Drag titik untuk mengubah bentuk\n- Drag poligon untuk memindahkan\n- Tekan Save setelah selesai');
+    alert('Mode Edit Aktif:\n- Drag titik untuk mengubah bentuk\n- Drag poligon untuk memindahkan\n- Kavling tidak bisa keluar dari batas tanah\n- Tekan Save setelah selesai');
+}
+
+// Enable mode edit batas tanah
+function enableEditTanah() {
+    if (tanahLayer.getLayers().length === 0) {
+        alert('Tidak ada batas tanah untuk diedit! Silakan buat batas tanah terlebih dahulu.');
+        return;
+    }
+    
+    const editControl = new L.Control.Draw({
+        edit: {
+            featureGroup: tanahLayer,
+            edit: true,
+            remove: false
+        },
+        draw: false
+    });
+    
+    map.addControl(editControl);
+    
+    // Auto-click edit button
+    setTimeout(() => {
+        const editButton = document.querySelector('a[title="Edit layers"]');
+        if (editButton) {
+            editButton.click();
+        }
+    }, 100);
+    
+    alert('Mode Edit Batas Tanah Aktif:\n- Drag titik untuk mengubah ukuran/bentuk\n- Kavling akan tetap berada dalam batas\n- Tekan Save setelah selesai');
+}
+
+// Enable mode tambah batas tanah
+function enableDrawTanah() {
+    editTanahMode = true;
+    
+    const drawControlBatas = new L.Control.Draw({
+        draw: {
+            polygon: {
+                allowIntersection: false,
+                showArea: true,
+                shapeOptions: {
+                    color: '#0066cc'
+                }
+            },
+            polyline: false,
+            circle: false,
+            rectangle: false,
+            marker: false,
+            circlemarker: false
+        },
+        edit: false
+    });
+    
+    map.addControl(drawControlBatas);
+    
+    setTimeout(() => {
+        const drawButton = document.querySelector('a[title="Draw a polygon"]');
+        if (drawButton) {
+            drawButton.click();
+        }
+    }, 100);
+    
+    alert('Mode Gambar Batas Tanah Aktif:\n- Klik pada peta untuk membuat poligon batas tanah\n- Klik titik pertama untuk menutup poligon');
 }
 
 // Enable mode rotate
@@ -270,6 +497,18 @@ function clearAll() {
     }
 }
 
+// Hapus batas tanah yang dipilih
+function deleteTanahSelected() {
+    if (!selectedTanah) {
+        alert('Pilih batas tanah terlebih dahulu!');
+        return;
+    }
+    
+    tanahLayer.removeLayer(selectedTanah);
+    selectedTanah = null;
+    document.getElementById('info-text').innerText = 'Pilih kavling atau batas tanah untuk melihat detail';
+}
+
 // Update informasi total kavling
 function updateInfo() {
     const total = kavlingLayer.getLayers().length;
@@ -316,6 +555,15 @@ const contohBatasTanah = L.polygon([
 
 tanahLayer.addLayer(contohBatasTanah);
 
+// Tambahkan event click untuk batas tanah contoh
+contohBatasTanah.on('click', function(e) {
+    selectTanah(contohBatasTanah);
+    L.DomEvent.stopPropagation(e);
+});
+
+// Simpan posisi awal untuk rollback
+contohBatasTanah._previousLatLngs = contohBatasTanah.getLatLngs();
+
 // Contoh data awal - Beberapa Kavling (Layer 3)
 for (let i = 0; i < 3; i++) {
     const kavling = L.rectangle([
@@ -335,6 +583,32 @@ for (let i = 0; i < 3; i++) {
         L.DomEvent.stopPropagation(e);
     });
     
+    // Event drag untuk validasi batas tanah
+    kavling.on('drag', function(e) {
+        const tempLayer = e.target;
+        if (!constrainToBounds(tempLayer)) {
+            tempLayer.setLatLngs(tempLayer._tempLatLngs || tempLayer.getLatLngs());
+        } else {
+            tempLayer._tempLatLngs = tempLayer.getLatLngs();
+        }
+    });
+    
+    // Event dragend untuk validasi akhir
+    kavling.on('dragend', function(e) {
+        const movedLayer = e.target;
+        if (!constrainToBounds(movedLayer)) {
+            alert('Kavling tidak dapat dipindahkan keluar dari batas tanah!');
+            if (movedLayer._previousLatLngs) {
+                movedLayer.setLatLngs(movedLayer._previousLatLngs);
+            }
+        } else {
+            movedLayer._previousLatLngs = movedLayer.getLatLngs();
+        }
+    });
+    
+    // Simpan posisi awal untuk rollback
+    kavling._previousLatLngs = kavling.getLatLngs();
+    
     kavlingLayer.addLayer(kavling);
 }
 
@@ -343,5 +617,6 @@ updateInfo();
 console.log('Aplikasi Kavling Perumahan siap digunakan!');
 console.log('Fitur:');
 console.log('- Layer 1: Peta dasar Bogor');
-console.log('- Layer 2: Poligon batas tanah');
+console.log('- Layer 2: Poligon batas tanah (dapat diubah ukurannya)');
 console.log('- Layer 3: Kavling (draggable, editable, rotatable)');
+console.log('- Kavling tidak dapat dipindahkan keluar dari batas tanah');
